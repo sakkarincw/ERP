@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="th" class="h-full">
+ <head><script>window["__codeletBootstrap__"]=JSON.parse('{"A":"A","B":"20260730-05-6814160","C":{"Abril Fatface":"YACgEZbkUVE,0","Alfa Slab One":"YACgEYS9sJU,0","Anton":"YACgEcYqQ-A,0","Archivo":"YAHO2-t-jNE,0","Arial":"YAGyDvJ_4Ts,0","Bebas Neue":"YACgESME5ew,0","Broken Glyph":"YADZ-exUkv0,0","Canva Sans":"YAFdJjTk5UU,0","Caveat":"YALBs2ploWQ,0","Comic Sans MS":"YAHO2VMiyZo,0","Cormorant Garamond":"YAFdJhX-538,0","Courier New":"YAGzXiGs0_8,0","DM Sans":"YAD1aU3sLnI,0","DM Serif Display":"YAD1aYG82rc,0","Forum":"YACgEcnnqB4,0","Fraunces":"YAEul-FRQw4,0","Georgia":"YAGzXkO0pEM,0","Ghost Mono":"YAHO2EIdDP0,0","Helvetica Neue":"YAFcf6CtJfI,0","Impact":"YAFcfnjI7Vk,0","Inter":"YAFdJvSyp_k,3","Iowan Old Style":"YAGNIFa8j9o,0","Jacques Francois":"YAHO2a5g66Q,0","JetBrains Mono":"YADy3sAhvXQ,0","Oleo Script":"YACgEQQ14jI,0","Playfair Display":"YAFdJhem5V8,1","Poppins":"YAE5fPSY9qM,0","Press Start 2P":"YAFyGr-8pmQ,0","Source Sans 3":"YAG4lO1Mj10,0","Space Grotesk":"YAHO2sjPCSM,0","Times New Roman":"YAGzXW3gftg,0","Times":"YAGzXW3gftg,0","Trebuchet MS":"YAFcfrglpVA,0","Verdana":"YAGzXTctYtQ,0","Work Sans":"YAGXhLOKv44,0","Yellowtail":"YACgEYG4kG4,0"}}');</script><script src="/_sdk/a27874207e105461.telemetry_sdk.js" integrity="sha512-wgI5N9F7oA2h3vH+benMYIv4wGqTct4nKWakqgvfgRyBLmfYq8q/fi6gkfWKd2hMsyN+VQ/qOAOpxybwkcoxlA=="></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Production Line Control</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/58fe3688b755eeb3.element_sdk.js" integrity="sha512-OMjvInGwXrNzr3Wzjbb1g4+6UqSJ6JZQ8iyW9B1TgkUVKtQQya+sYfHVDL3seI5VxPiNT5nwy1K0LUByUi9ETQ=="></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'IBM Plex Sans Thai', sans-serif;
+    }
+
+    :root {
+      --bg: #0a0e17;
+      --surface: #131a2b;
+      --text: #e2e8f0;
+      --primary: #00d4aa;
+      --secondary: #1e6aff;
+    }
+
+    * { scrollbar-width: thin; scrollbar-color: var(--primary) var(--surface); }
+
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 8px rgba(0, 212, 170, 0.3); }
+      50% { box-shadow: 0 0 20px rgba(0, 212, 170, 0.6); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes countUp {
+      from { opacity: 0; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes scanline {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100%); }
+    }
+
+    @keyframes barGrow {
+      from { width: 0%; }
+      to { width: var(--bar-width); }
+    }
+
+    .animate-slide-up { animation: slideUp 0.5s ease-out forwards; }
+    .animate-fade-in { animation: fadeIn 0.6s ease-out forwards; }
+    .animate-count { animation: countUp 0.4s ease-out forwards; }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid rgba(0, 212, 170, 0.1);
+      border-radius: 12px;
+      padding: 1.25rem;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .metric-card:hover {
+      border-color: rgba(0, 212, 170, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .metric-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+    }
+
+    .status-online { color: #00d4aa; }
+    .status-warning { color: #f59e0b; }
+    .status-error { color: #ef4444; }
+    .status-idle { color: #6b7280; }
+
+    .dot-online { background: #00d4aa; box-shadow: 0 0 8px #00d4aa; }
+    .dot-warning { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+    .dot-error { background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: pulse-glow 1.5s ease-in-out infinite; }
+    .dot-idle { background: #6b7280; }
+
+    .progress-bar-track {
+      background: rgba(255,255,255,0.06);
+      border-radius: 6px;
+      height: 8px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 1s ease-out;
+    }
+
+    .nav-tab {
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 0.85rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover { background: rgba(0, 212, 170, 0.1); }
+    .nav-tab.active { background: var(--primary); color: #0a0e17; }
+
+    .erp-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    .erp-table th {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid rgba(0, 212, 170, 0.15);
+    }
+
+    .erp-table td {
+      padding: 0.65rem 1rem;
+      font-size: 0.85rem;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .erp-table tr:hover td {
+      background: rgba(0, 212, 170, 0.04);
+    }
+
+    .btn-control {
+      padding: 0.45rem 1rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #0a0e17;
+    }
+    .btn-primary:hover { filter: brightness(1.15); transform: scale(1.03); }
+
+    .btn-secondary {
+      background: var(--secondary);
+      color: #fff;
+    }
+    .btn-secondary:hover { filter: brightness(1.15); }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+
+    .btn-ghost {
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.1); }
+
+    .mini-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 40px;
+    }
+
+    .mini-chart-bar {
+      flex: 1;
+      border-radius: 2px 2px 0 0;
+      transition: height 0.5s ease;
+      min-width: 3px;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .toast {
+      padding: 0.75rem 1.25rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      animation: slideUp 0.3s ease-out;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .toast-success { background: rgba(0,212,170,0.15); color: #00d4aa; border: 1px solid rgba(0,212,170,0.3); }
+    .toast-error { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
+    .toast-warning { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+
+    .sidebar-section {
+      padding: 0.75rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-content {
+      background: var(--surface);
+      border: 1px solid rgba(0,212,170,0.2);
+      border-radius: 16px;
+      padding: 2rem;
+      max-width: 480px;
+      width: 90%;
+      animation: slideUp 0.3s ease-out;
+    }
+
+    .gauge-ring {
+      transform: rotate(-90deg);
+    }
+
+    @media (max-width: 768px) {
+      .sidebar-desktop { display: none; }
+      .main-area { margin-left: 0 !important; }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/935a53bc2e11fb8d.data_sdk.js" type="text/javascript" integrity="sha512-qr2oyPnEys1WebcOABaRh6hG77r5PWpqeWW6JTKbRJqly/INsfBi31CVNlTmHqjgeLpkVmmHZJUdxSx/32tOFQ=="></script>
+ </head>
+ <body class="h-full" style="background: var(--bg); color: var(--text); margin: 0;">
+  <div id="app" class="h-full w-full flex flex-col overflow-auto" style="background: var(--bg);"><!-- Header -->
+   <header id="app-header" class="w-full flex items-center justify-between px-4 py-3 animate-fade-in" style="background: var(--surface); border-bottom: 1px solid rgba(0,212,170,0.1); flex-shrink: 0;">
+    <div class="flex items-center gap-3">
+     <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: linear-gradient(135deg, var(--primary), var(--secondary));">
+      <svg width="20" height="20" viewbox="0 0 24 24" fill="none" stroke="#0a0e17" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+       <path d="M2 20V8l10-6 10 6v12" /><path d="M6 17v-4h4v4" /><path d="M14 17v-4h4v4" /><path d="M10 8h4" />
+      </svg>
+     </div>
+     <div>
+      <h1 id="factory-title" class="text-sm font-bold leading-tight" style="color: var(--text);">SMART FACTORY ERP</h1>
+      <p class="text-xs" style="color: rgba(226,232,240,0.5); font-family: 'JetBrains Mono', monospace;">Production Control System v3.2</p>
+     </div>
+    </div>
+    <div class="flex items-center gap-4">
+     <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg" style="background: rgba(0,212,170,0.08); border: 1px solid rgba(0,212,170,0.15);">
+      <div class="w-2 h-2 rounded-full dot-online"></div><span id="shift-label" class="text-xs font-medium" style="color: var(--primary); font-family: 'JetBrains Mono', monospace;">กะเช้า 06:00-14:00</span>
+     </div>
+     <div class="text-right hidden sm:block">
+      <div id="clock" class="text-sm font-semibold" style="font-family: 'JetBrains Mono', monospace; color: var(--primary);"></div>
+      <div id="date-display" class="text-xs" style="color: rgba(226,232,240,0.4);"></div>
+     </div>
+    </div>
+   </header><!-- Nav Tabs -->
+   <nav class="w-full flex items-center gap-2 px-4 py-2.5 overflow-x-auto" style="background: var(--surface); border-bottom: 1px solid rgba(255,255,255,0.05); flex-shrink: 0;"><button class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')" style="color: var(--text);"> <span class="flex items-center gap-1.5">
+      <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+       <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
+      </svg> แดชบอร์ด </span> </button> <button class="nav-tab" data-tab="lines" onclick="switchTab('lines')" style="color: var(--text);"> <span class="flex items-center gap-1.5">
+      <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+       <path d="M4 19h16" /><path d="M4 15h16" /><path d="M4 11h16" /><path d="M4 7h16" />
+      </svg> สายการผลิต </span> </button> <button class="nav-tab" data-tab="orders" onclick="switchTab('orders')" style="color: var(--text);"> <span class="flex items-center gap-1.5">
+      <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
+      </svg> คำสั่งผลิต </span> </button> <button class="nav-tab" data-tab="maintenance" onclick="switchTab('maintenance')" style="color: var(--text);"> <span class="flex items-center gap-1.5">
+      <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+       <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+      </svg> ซ่อมบำรุง </span> </button>
+   </nav><!-- Main Content -->
+   <main class="flex-1 w-full overflow-auto p-4" style="background: var(--bg);"><!-- DASHBOARD TAB -->
+    <section id="tab-dashboard" class="tab-content"><!-- KPI Row -->
+     <div class="card-grid mb-4">
+      <div class="metric-card animate-slide-up" style="animation-delay: 0.05s;">
+       <div class="flex items-center justify-between mb-3"><span class="text-xs font-medium uppercase tracking-wide" style="color: rgba(226,232,240,0.5);">OEE รวม</span>
+        <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: rgba(0,212,170,0.12);">
+         <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+         </svg>
+        </div>
+       </div>
+       <div class="flex items-end gap-2"><span id="oee-value" class="text-3xl font-bold animate-count" style="color: var(--primary); font-family: 'JetBrains Mono', monospace;">87.4%</span> <span class="text-xs mb-1 px-1.5 py-0.5 rounded" style="background: rgba(0,212,170,0.12); color: #00d4aa;">▲ 2.1%</span>
+       </div>
+       <div class="progress-bar-track mt-3">
+        <div class="progress-bar-fill" style="width: 87.4%; background: linear-gradient(90deg, var(--primary), var(--secondary));"></div>
+       </div>
+      </div>
+      <div class="metric-card animate-slide-up" style="animation-delay: 0.1s;">
+       <div class="flex items-center justify-between mb-3"><span class="text-xs font-medium uppercase tracking-wide" style="color: rgba(226,232,240,0.5);">ผลผลิตวันนี้</span>
+        <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: rgba(30,106,255,0.12);">
+         <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="var(--secondary)" stroke-width="2">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+         </svg>
+        </div>
+       </div>
+       <div class="flex items-end gap-2"><span id="production-count" class="text-3xl font-bold animate-count" style="color: var(--text); font-family: 'JetBrains Mono', monospace;">12,847</span> <span class="text-xs mb-1" style="color: rgba(226,232,240,0.4);">/ 15,000 ชิ้น</span>
+       </div>
+       <div class="progress-bar-track mt-3">
+        <div class="progress-bar-fill" style="width: 85.6%; background: var(--secondary);"></div>
+       </div>
+      </div>
+      <div class="metric-card animate-slide-up" style="animation-delay: 0.15s;">
+       <div class="flex items-center justify-between mb-3"><span class="text-xs font-medium uppercase tracking-wide" style="color: rgba(226,232,240,0.5);">อัตราของเสีย</span>
+        <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: rgba(245,158,11,0.12);">
+         <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+         </svg>
+        </div>
+       </div>
+       <div class="flex items-end gap-2"><span class="text-3xl font-bold animate-count" style="color: #f59e0b; font-family: 'JetBrains Mono', monospace;">1.8%</span> <span class="text-xs mb-1 px-1.5 py-0.5 rounded" style="background: rgba(0,212,170,0.12); color: #00d4aa;">▼ 0.3%</span>
+       </div>
+       <div class="mini-chart mt-3" id="defect-chart"></div>
+      </div>
+      <div class="metric-card animate-slide-up" style="animation-delay: 0.2s;">
+       <div class="flex items-center justify-between mb-3"><span class="text-xs font-medium uppercase tracking-wide" style="color: rgba(226,232,240,0.5);">เครื่องจักร</span>
+        <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: rgba(0,212,170,0.12);">
+         <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2">
+          <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+         </svg>
+        </div>
+       </div>
+       <div class="flex items-center gap-4">
+        <div class="text-center"><span class="text-2xl font-bold status-online" style="font-family: 'JetBrains Mono', monospace;">18</span>
+         <p class="text-xs mt-0.5" style="color: rgba(226,232,240,0.4);">ทำงาน</p>
+        </div>
+        <div class="text-center"><span class="text-2xl font-bold status-warning" style="font-family: 'JetBrains Mono', monospace;">3</span>
+         <p class="text-xs mt-0.5" style="color: rgba(226,232,240,0.4);">ซ่อมบำรุง</p>
+        </div>
+        <div class="text-center"><span class="text-2xl font-bold status-error" style="font-family: 'JetBrains Mono', monospace;">1</span>
+         <p class="text-xs mt-0.5" style="color: rgba(226,232,240,0.4);">ขัดข้อง</p>
+        </div>
+       </div>
+      </div>
+     </div><!-- Production Lines Overview -->
+     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+      <div class="metric-card animate-slide-up" style="animation-delay: 0.25s;" id="line-card-a">
+       <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+         <div class="w-2.5 h-2.5 rounded-full dot-online"></div><span id="line-a-title" class="text-sm font-semibold" style="color: var(--text);">สายการผลิต A</span>
+        </div><span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(0,212,170,0.12); color: #00d4aa;">กำลังผลิต</span>
+       </div>
+       <div class="grid grid-cols-2 gap-3 mb-3">
+        <div>
+         <p class="text-xs" style="color: rgba(226,232,240,0.4);">ความเร็ว</p>
+         <p class="text-lg font-bold" style="font-family: 'JetBrains Mono', monospace; color: var(--text);">142 <span class="text-xs font-normal" style="color: rgba(226,232,240,0.4);">ชิ้น/ชม.</span></p>
+        </div>
+        <div>
+         <p class="text-xs" style="color: rgba(226,232,240,0.4);">อุณหภูมิ</p>
+         <p class="text-lg font-bold" style="font-family: 'JetBrains Mono', monospace; color: var(--text);">72.3°C</p>
+        </div>
+       </div>
+       <div class="flex items-center justify-between text-xs mb-1.5" style="color: rgba(226,232,240,0.4);"><span>ความคืบหน้า</span> <span style="color: var(--primary); font-family: 'JetBrains Mono', monospace;">92%</span>
+       </div>
+       <div class="progress-bar-track">
+        <div class="progress-bar-fill" style="width: 92%; background: var(--primary);"></div>
+       </div>
+      </div>
+      <div class="metric-card animate-slide-up" style="animation-delay: 0.3s;" id="line-card-b">
+       <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+         <div class="w-2.5 h-2.5 rounded-full dot-warning"></div><span id="line-b-title" class="text-sm font-semibold" style="color: var(--text);">สายการผลิต B</span>
+        </div><span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(245,158,11,0.12); color: #f59e0b;">ชะลอตัว</span>
+       </div>
+       <div class="grid grid-cols-2 gap-3 mb-3">
+        <div>
+         <p class="text-xs" style="color: rgba(226,232,240,0.4);">ความเร็ว</p>
+         <p class="text-lg font-bold" style="font-family: 'JetBrains Mono', monospace; color: var(--text);">87 <span class="text-xs font-normal" style="color: rgba(226,232,240,0.4);">ชิ้น/ชม.</span></p>
+        </div>
+        <div>
+         <p class="text-xs" style="color: rgba(226,232,240,0.4);">อุณหภูมิ</p>
+         <p class="text-lg font-bold status-warning" style="font-family: 'JetBrains Mono', monospace;">89.1°C</p>
+        </div>
+       </div>
+       <div class="flex items-center justify-between text-xs mb-1.5" style="color: rgba(226,232,240,0.4);"><span>ความคืบหน้า</span> <span style="color: #f59e0b; font-family: 'JetBrains Mono', monospace;">64%</span>
+       </div>
+       <div class="progress-bar-track">
+        <div class="progress-bar-fill" style="width: 64%; background: #f59e0b;"></div>
+       </div>
+      </div>
+      <div class="metric-card animate-slide-up" style="animation-delay: 0.35s;" id="line-card-c">
+       <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+         <div class="w-2.5 h-2.5 rounded-full dot-online"></div><span id="line-c-title" class="text-sm font-semibold" style="color: var(--text);">สายการผลิต C</span>
+        </div><span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(0,212,170,0.12); color: #00d4aa;">กำลังผลิต</span>
+       </div>
+       <div class="grid grid-cols-2 gap-3 mb-3">
+        <div>
+         <p class="text-xs" style="color: rgba(226,232,240,0.4);">ความเร็ว</p>
+         <p class="text-lg font-bold" style="font-family: 'JetBrains Mono', monospace; color: var(--text);">156 <span class="text-xs font-normal" style="color: rgba(226,232,240,0.4);">ชิ้น/ชม.</span></p>
+        </div>
+        <div>
+         <p class="text-xs" style="color: rgba(226,232,240,0.4);">อุณหภูมิ</p>
+         <p class="text-lg font-bold" style="font-family: 'JetBrains Mono', monospace; color: var(--text);">68.7°C</p>
+        </div>
+       </div>
+       <div class="flex items-center justify-between text-xs mb-1.5" style="color: rgba(226,232,240,0.4);"><span>ความคืบหน้า</span> <span style="color: var(--primary); font-family: 'JetBrains Mono', monospace;">78%</span>
+       </div>
+       <div class="progress-bar-track">
+        <div class="progress-bar-fill" style="width: 78%; background: var(--primary);"></div>
+       </div>
+      </div>
+     </div><!-- Alerts & Activity -->
+     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="metric-card animate-slide-up" style="animation-delay: 0.4s;">
+       <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color: var(--text);">
+        <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2">
+         <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg> การแจ้งเตือน</h3>
+       <div class="space-y-2" id="alerts-list">
+        <div class="flex items-start gap-3 p-2.5 rounded-lg" style="background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.15);">
+         <div class="w-2 h-2 rounded-full mt-1.5 dot-error flex-shrink-0"></div>
+         <div class="flex-1">
+          <p class="text-xs font-semibold status-error">เครื่อง M-07 หยุดทำงาน</p>
+          <p class="text-xs mt-0.5" style="color: rgba(226,232,240,0.4);">สายการผลิต B • แรงดันผิดปกติ • 12:34</p>
+         </div><button class="btn-control btn-danger text-xs py-1 px-2" onclick="acknowledgeAlert(this)">รับทราบ</button>
+        </div>
+        <div class="flex items-start gap-3 p-2.5 rounded-lg" style="background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.15);">
+         <div class="w-2 h-2 rounded-full mt-1.5 dot-warning flex-shrink-0"></div>
+         <div class="flex-1">
+          <p class="text-xs font-semibold status-warning">อุณหภูมิสูงกว่าปกติ</p>
+          <p class="text-xs mt-0.5" style="color: rgba(226,232,240,0.4);">สายการผลิต B • M-03 89.1°C • 12:28</p>
+         </div><button class="btn-control btn-ghost text-xs py-1 px-2" onclick="acknowledgeAlert(this)">รับทราบ</button>
+        </div>
+        <div class="flex items-start gap-3 p-2.5 rounded-lg" style="background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.15);">
+         <div class="w-2 h-2 rounded-full mt-1.5 dot-warning flex-shrink-0"></div>
+         <div class="flex-1">
+          <p class="text-xs font-semibold status-warning">วัตถุดิบใกล้หมด</p>
+          <p class="text-xs mt-0.5" style="color: rgba(226,232,240,0.4);">คลัง WH-02 • เหลือ 12% • 11:50</p>
+         </div><button class="btn-control btn-ghost text-xs py-1 px-2" onclick="acknowledgeAlert(this)">รับทราบ</button>
+        </div>
+       </div>
+      </div>
+      <div class="metric-card animate-slide-up" style="animation-delay: 0.45s;">
+       <h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color: var(--text);">
+        <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="var(--secondary)" stroke-width="2">
+         <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+        </svg> กิจกรรมล่าสุด</h3>
+       <div class="space-y-2.5" id="activity-list">
+        <div class="flex items-center gap-3">
+         <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background: rgba(0,212,170,0.12);">
+          <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2">
+           <polyline points="20 6 9 17 4 12" />
+          </svg>
+         </div>
+         <div class="flex-1">
+          <p class="text-xs font-medium" style="color: var(--text);">Lot #A-2847 ผลิตเสร็จ</p>
+          <p class="text-xs" style="color: rgba(226,232,240,0.4);">สายการผลิต A • 500 ชิ้น</p>
+         </div><span class="text-xs" style="color: rgba(226,232,240,0.3); font-family: 'JetBrains Mono', monospace;">12:42</span>
+        </div>
+        <div class="flex items-center gap-3">
+         <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background: rgba(30,106,255,0.12);">
+          <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="var(--secondary)" stroke-width="2">
+           <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="8.5" cy="7" r="4" />
+          </svg>
+         </div>
+         <div class="flex-1">
+          <p class="text-xs font-medium" style="color: var(--text);">สมชาย เริ่มกะเช้า</p>
+          <p class="text-xs" style="color: rgba(226,232,240,0.4);">วิศวกร • สายการผลิต C</p>
+         </div><span class="text-xs" style="color: rgba(226,232,240,0.3); font-family: 'JetBrains Mono', monospace;">06:02</span>
+        </div>
+        <div class="flex items-center gap-3">
+         <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background: rgba(245,158,11,0.12);">
+          <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2">
+           <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+          </svg>
+         </div>
+         <div class="flex-1">
+          <p class="text-xs font-medium" style="color: var(--text);">ซ่อมบำรุง M-12 เสร็จ</p>
+          <p class="text-xs" style="color: rgba(226,232,240,0.4);">เปลี่ยนสายพาน • 2.5 ชม.</p>
+         </div><span class="text-xs" style="color: rgba(226,232,240,0.3); font-family: 'JetBrains Mono', monospace;">05:30</span>
+        </div>
+       </div>
+      </div>
+     </div>
+    </section><!-- PRODUCTION LINES TAB -->
+    <section id="tab-lines" class="tab-content hidden">
+     <div class="flex items-center justify-between mb-4 animate-slide-up">
+      <h2 class="text-lg font-bold" style="color: var(--text);">สายการผลิตทั้งหมด</h2>
+      <div class="flex items-center gap-2"><button class="btn-control btn-ghost" onclick="refreshLines()"> <span class="flex items-center gap-1.5">
+         <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+         </svg> รีเฟรช </span> </button>
+      </div>
+     </div>
+     <div class="space-y-4"><!-- Line A Detail -->
+      <div class="metric-card animate-slide-up" style="animation-delay: 0.1s;">
+       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+         <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm" style="background: linear-gradient(135deg, var(--primary), #00a888); color: #0a0e17;">
+          A
+         </div>
+         <div>
+          <h3 id="line-a-detail-title" class="text-sm font-bold" style="color: var(--text);">สายการผลิต A</h3>
+          <p class="text-xs" style="color: rgba(226,232,240,0.4);">ผลิตภัณฑ์: PCB Board Type-X</p>
+         </div>
+        </div>
+        <div class="flex items-center gap-2"><span class="text-xs px-2.5 py-1 rounded-full font-medium" style="background: rgba(0,212,170,0.12); color: #00d4aa;">● กำลังผลิต</span> <button class="btn-control btn-primary" onclick="showControlModal('A')">ควบคุม</button>
+        </div>
+       </div>
+       <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="p-3 rounded-lg" style="background: rgba(255,255,255,0.03);">
+         <p class="text-xs mb-1" style="color: rgba(226,232,240,0.4);">ความเร็ว</p>
+         <p class="text-xl font-bold" style="font-family: 'JetBrains Mono', monospace; color: var(--text);">142</p>
+         <p class="text-xs" style="color: rgba(226,232,240,0.3);">ชิ้น/ชม.</p>
+        </div>
+        <div class="p-3 rounded-lg" style="background: rgba(255,255,255,0.03);">
+         <p class="text-xs mb-1" style="color: rgba(226,232,240,0.4);">Uptime</p>
+         <p class="text-xl font-bold status-online" style="font-family: 'JetBrains Mono', monospace;">98.2%</p>
+         <p class="text-xs" style="color: rgba(226,232,240,0.3);">เป้า 95%</p>
+        </div>
+        <div class="p-3 rounded-lg" style="background: rgba(255,255,255,0.03);">
+         <p class="text-xs mb-1" style="color: rgba(226,232,240,0.4);">อุณหภูมิ</p>
+         <p class="text-xl font-bold" style="font-family: 'JetBrains Mono', monospace; color: var(--text);">72.3°C</p>
+         <p class="text-xs" style="color: rgba(226,232,240,0.3);">ปกติ 60-80°C</p>
+        </div>
+        <div class="p-3 rounded-lg" style="background: rgba(255,255,255,0.03);">
+         <p class="text-xs mb-1" style="color: rgba(226,232,240,0.4);">ของเสีย</p>
+         <p class="text-xl font-bold" style="font-family: 'JetBrains Mono', monospace; color: var(--text);">0.9%</p>
+         <p class="text-xs" style="color: rgba(226,232,240,0.3);">เป้า &lt; 2%</p>
+        </div>
+       </div>
+      </div><!-- Line B Detail -->
+      <div class="metric-card animate-slide-up" style="animation-delay: 0.2s;">
+       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+         <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: #0a0e17;">
+          B
+         </div>
+         <div>
+          <h3 id="line-b-detail-title" class="text-sm font-bold" style="color: var(--text);">สายการผลิต B</h3>
+          <p class="text-xs" style="color: rgba(226,232,240,0.4);">ผลิตภัณฑ์: Connector Module</p>
+         </div>
+        </div>
+        <div class="flex items-center gap-2"><span class="text-xs px-2.5 py-1 rounded-full font-medium" style="background: rgba(245,158,11,0.12); color: #f59e0b;">● ชะลอตัว</span> <button class="btn-control btn-primary" onclick="showControlModal('B')">ควบคุม</button>
+        </div>
+       </div>
+       <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="p-3 rounded-lg" style="background: rgba(255,255,255,0.03);">
+         <p class="text-xs mb-1" style="color: rgba(226,232,240,0.4);">ความเร็ว</p>
+         <p class="text-xl font-bold status-warning" style="font-family: 'JetBrains Mono', monospace;">87</p>
+         <p class="text-xs" style="color: rgba(226,232,240,0.3);">ชิ้น/ชม.</p>
+        </div>
+        <div class="p-3 rounded-lg" style="background: rgba(255,255,255,0.03);">
+         <p class="text-xs mb-1" style="color: rgba(226,232,240,0.4);">Uptime</p>
+         <p class="text-xl font-bold status-warning" style="font-family: 'JetBrains Mono', monospace;">76.5%</p>
+         <p class="text-xs" style="color: rgba(226,232,240,0.3);">เป้า 95%</p>
+        </div>
+        <div class="p-3 rounded-lg" style="background: rgba(255,255,255,0.03);">
+         <p class="text-xs mb-1" style="color: rgba(226,232,240,0.4);">อุณหภูมิ</p>
+         <p class="text-xl font-bold status-warning" style="font-family: 'JetBrains Mono', monospace;">89.1°C</p>
+         <p class="text-xs status-error" style="font-size:0.65rem;">⚠ สูงกว่าปกติ</p>
+        </div>
+        <div class="p-3 rounded-lg" style="background: rgba(255,255,255,0.03);">
+         <p class="text-xs mb-1" style="color: rgba(226,232,240,0.4);">ของเสีย</p>
+         <p class="text-xl font-bold status-warning" style="font-family: 'JetBrains Mono', monospace;">3.2%</p>
+         <p class="text-xs status-error" style="font-size:0.65rem;">⚠ เกินเป้า</p>
+        </div>
+       </div>
+      </div><!-- Line C Detail -->
+      <div class="metric-card animate-slide-up" style="animation-delay: 0.3s;">
+       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+         <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm" style="background: linear-gradient(135deg, var(--secondary), #1554cc); color: white;">
+          C
+         </div>
+         <div>
+          <h3 id="line-c-detail-title" class="text-sm font-bold" style="color: var(--text);">สายการผลิต C</h3>
+          <p class="text-xs" style="color: rgba(226,232,240,0.4);">ผลิตภัณฑ์: Power Supply Unit</p>
+         </div>
+        </div>
+        <div class="flex items-center gap-2"><span class="text-xs px-2.5 py-1 rounded-full font-medium" style="background: rgba(0,212,170,0.12); color: #00d4aa;">● กำลังผลิต</span> <button class="btn-control btn-primary" onclick="showControlModal('C')">ควบคุม</button>
+        </div>
+       </div>
+       <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="p-3 rounded-lg" style="background: rgba(255,255,255,0.03);">
+         <p class="text-xs mb-1" style="color: rgba(226,232,240,0.4);">ความเร็ว</p>
+         <p class="text-xl font-bold" style="font-family: 'JetBrains Mono', monospace; color: var(--text);">156</p>
+         <p class="text-xs" style="color: rgba(226,232,240,0.3);">ชิ้น/ชม.</p>
+        </div>
+        <div class="p-3 rounded-lg" style="background: rgba(255,255,255,0.03);">
+         <p class="text-xs mb-1" style="color: rgba(226,232,240,0.4);">Uptime</p>
+         <p class="text-xl font-bold status-online" style="font-family: 'JetBrains Mono', monospace;">99.1%</p>
+         <p class="text-xs" style="color: rgba(226,232,240,0.3);">เป้า 95%</p>
+        </div>
+        <div class="p-3 rounded-lg" style="background: rgba(255,255,255,0.03);">
+         <p class="text-xs mb-1" style="color: rgba(226,232,240,0.4);">อุณหภูมิ</p>
+         <p class="text-xl font-bold" style="font-family: 'JetBrains Mono', monospace; color: var(--text);">68.7°C</p>
+         <p class="text-xs" style="color: rgba(226,232,240,0.3);">ปกติ 60-80°C</p>
+        </div>
+        <div class="p-3 rounded-lg" style="background: rgba(255,255,255,0.03);">
+         <p class="text-xs mb-1" style="color: rgba(226,232,240,0.4);">ของเสีย</p>
+         <p class="text-xl font-bold" style="font-family: 'JetBrains Mono', monospace; color: var(--text);">1.1%</p>
+         <p class="text-xs" style="color: rgba(226,232,240,0.3);">เป้า &lt; 2%</p>
+        </div>
+       </div>
+      </div>
+     </div>
+    </section><!-- ORDERS TAB -->
+    <section id="tab-orders" class="tab-content hidden">
+     <div class="flex flex-wrap items-center justify-between gap-3 mb-4 animate-slide-up">
+      <h2 class="text-lg font-bold" style="color: var(--text);">คำสั่งผลิต</h2><button class="btn-control btn-primary" onclick="showNewOrderModal()"> <span class="flex items-center gap-1.5">
+        <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+         <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+        </svg> สร้างคำสั่งผลิต </span> </button>
+     </div>
+     <div class="metric-card animate-slide-up overflow-x-auto" style="animation-delay: 0.1s; padding: 0;">
+      <table class="erp-table">
+       <thead>
+        <tr style="color: rgba(226,232,240,0.5);">
+         <th>หมายเลข</th>
+         <th>ผลิตภัณฑ์</th>
+         <th>จำนวน</th>
+         <th>สายผลิต</th>
+         <th>สถานะ</th>
+         <th>กำหนดส่ง</th>
+         <th></th>
+        </tr>
+       </thead>
+       <tbody style="color: var(--text);" id="orders-tbody">
+        <tr>
+         <td style="font-family: 'JetBrains Mono', monospace; color: var(--primary);">WO-2024-0847</td>
+         <td>PCB Board Type-X</td>
+         <td style="font-family: 'JetBrains Mono', monospace;">5,000</td>
+         <td><span class="text-xs px-2 py-0.5 rounded" style="background: rgba(0,212,170,0.1); color: #00d4aa;">Line A</span></td>
+         <td><span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background: rgba(0,212,170,0.12); color: #00d4aa;">กำลังผลิต</span></td>
+         <td class="text-xs" style="color: rgba(226,232,240,0.5);">25 ม.ค. 2568</td>
+         <td><button class="btn-control btn-ghost text-xs py-1" onclick="showToast('เปิดรายละเอียด WO-2024-0847', 'success')">ดูเพิ่ม</button></td>
+        </tr>
+        <tr>
+         <td style="font-family: 'JetBrains Mono', monospace; color: var(--primary);">WO-2024-0848</td>
+         <td>Connector Module</td>
+         <td style="font-family: 'JetBrains Mono', monospace;">3,200</td>
+         <td><span class="text-xs px-2 py-0.5 rounded" style="background: rgba(245,158,11,0.1); color: #f59e0b;">Line B</span></td>
+         <td><span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background: rgba(245,158,11,0.12); color: #f59e0b;">ล่าช้า</span></td>
+         <td class="text-xs" style="color: rgba(226,232,240,0.5);">22 ม.ค. 2568</td>
+         <td><button class="btn-control btn-ghost text-xs py-1" onclick="showToast('เปิดรายละเอียด WO-2024-0848', 'success')">ดูเพิ่ม</button></td>
+        </tr>
+        <tr>
+         <td style="font-family: 'JetBrains Mono', monospace; color: var(--primary);">WO-2024-0849</td>
+         <td>Power Supply Unit</td>
+         <td style="font-family: 'JetBrains Mono', monospace;">2,800</td>
+         <td><span class="text-xs px-2 py-0.5 rounded" style="background: rgba(30,106,255,0.1); color: #1e6aff;">Line C</span></td>
+         <td><span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background: rgba(0,212,170,0.12); color: #00d4aa;">กำลังผลิต</span></td>
+         <td class="text-xs" style="color: rgba(226,232,240,0.5);">28 ม.ค. 2568</td>
+         <td><button class="btn-control btn-ghost text-xs py-1" onclick="showToast('เปิดรายละเอียด WO-2024-0849', 'success')">ดูเพิ่ม</button></td>
+        </tr>
+        <tr>
+         <td style="font-family: 'JetBrains Mono', monospace; color: var(--primary);">WO-2024-0850</td>
+         <td>Sensor Array S-20</td>
+         <td style="font-family: 'JetBrains Mono', monospace;">1,500</td>
+         <td><span class="text-xs px-2 py-0.5 rounded" style="background: rgba(255,255,255,0.06); color: rgba(226,232,240,0.5);">รอจัดสรร</span></td>
+         <td><span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background: rgba(255,255,255,0.06); color: rgba(226,232,240,0.5);">รอดำเนินการ</span></td>
+         <td class="text-xs" style="color: rgba(226,232,240,0.5);">30 ม.ค. 2568</td>
+         <td><button class="btn-control btn-ghost text-xs py-1" onclick="showToast('เปิดรายละเอียด WO-2024-0850', 'success')">ดูเพิ่ม</button></td>
+        </tr>
+       </tbody>
+      </table>
+     </div>
+    </section><!-- MAINTENANCE TAB -->
+    <section id="tab-maintenance" class="tab-content hidden">
+     <div class="flex flex-wrap items-center justify-between gap-3 mb-4 animate-slide-up">
+      <h2 class="text-lg font-bold" style="color: var(--text);">แผนซ่อมบำรุง</h2><button class="btn-control btn-secondary" onclick="showToast('สร้างใบงานซ่อมบำรุงใหม่', 'success')"> <span class="flex items-center gap-1.5">
+        <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+         <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+        </svg> สร้างใบงาน </span> </button>
+     </div>
+     <div class="card-grid mb-4 animate-slide-up" style="animation-delay: 0.1s;">
+      <div class="metric-card">
+       <div class="flex items-center gap-2 mb-2">
+        <div class="w-3 h-3 rounded-full dot-error"></div><span class="text-xs font-semibold status-error">เร่งด่วน</span>
+       </div>
+       <h4 class="text-sm font-bold mb-1" style="color: var(--text);">M-07 Pressure Pump</h4>
+       <p class="text-xs mb-3" style="color: rgba(226,232,240,0.4);">แรงดันผิดปกติ • ต้องเปลี่ยนวาล์ว</p>
+       <div class="flex items-center justify-between"><span class="text-xs" style="color: rgba(226,232,240,0.4);">มอบหมาย: ช่างวิทย์</span> <button class="btn-control btn-danger text-xs py-1" onclick="showToast('เริ่มดำเนินการซ่อม M-07', 'warning')">เริ่มซ่อม</button>
+       </div>
+      </div>
+      <div class="metric-card">
+       <div class="flex items-center gap-2 mb-2">
+        <div class="w-3 h-3 rounded-full dot-warning"></div><span class="text-xs font-semibold status-warning">ตามกำหนด</span>
+       </div>
+       <h4 class="text-sm font-bold mb-1" style="color: var(--text);">M-03 Heat Exchanger</h4>
+       <p class="text-xs mb-3" style="color: rgba(226,232,240,0.4);">บำรุงรักษาประจำ • ตรวจสอบท่อ</p>
+       <div class="flex items-center justify-between"><span class="text-xs" style="color: rgba(226,232,240,0.4);">กำหนด: 26 ม.ค.</span> <button class="btn-control btn-ghost text-xs py-1" onclick="showToast('วางแผนบำรุงรักษา M-03', 'success')">วางแผน</button>
+       </div>
+      </div>
+      <div class="metric-card">
+       <div class="flex items-center gap-2 mb-2">
+        <div class="w-3 h-3 rounded-full dot-online"></div><span class="text-xs font-semibold status-online">เสร็จสิ้น</span>
+       </div>
+       <h4 class="text-sm font-bold mb-1" style="color: var(--text);">M-12 Conveyor Belt</h4>
+       <p class="text-xs mb-3" style="color: rgba(226,232,240,0.4);">เปลี่ยนสายพาน • เสร็จ 05:30</p>
+       <div class="flex items-center justify-between"><span class="text-xs" style="color: rgba(226,232,240,0.4);">ดำเนินการ: 2.5 ชม.</span> <button class="btn-control btn-ghost text-xs py-1" onclick="showToast('เปิดรายงานซ่อมบำรุง M-12', 'success')">ดูรายงาน</button>
+       </div>
+      </div>
+     </div><!-- Maintenance Schedule -->
+     <div class="metric-card animate-slide-up overflow-x-auto" style="animation-delay: 0.2s; padding: 0;">
+      <div class="p-4 pb-2">
+       <h3 class="text-sm font-semibold" style="color: var(--text);">ตารางซ่อมบำรุงประจำเดือน</h3>
+      </div>
+      <table class="erp-table">
+       <thead>
+        <tr style="color: rgba(226,232,240,0.5);">
+         <th>เครื่องจักร</th>
+         <th>ประเภท</th>
+         <th>วันที่</th>
+         <th>สถานะ</th>
+         <th>ผู้รับผิดชอบ</th>
+        </tr>
+       </thead>
+       <tbody style="color: var(--text);">
+        <tr>
+         <td style="font-family: 'JetBrains Mono', monospace;">M-01</td>
+         <td>PM ประจำ</td>
+         <td class="text-xs">20 ม.ค.</td>
+         <td><span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(0,212,170,0.12); color: #00d4aa;">เสร็จ</span></td>
+         <td class="text-xs">ช่างวิทย์</td>
+        </tr>
+        <tr>
+         <td style="font-family: 'JetBrains Mono', monospace;">M-05</td>
+         <td>สอบเทียบ</td>
+         <td class="text-xs">26 ม.ค.</td>
+         <td><span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(30,106,255,0.12); color: #1e6aff;">รอดำเนินการ</span></td>
+         <td class="text-xs">ช่างสมศักดิ์</td>
+        </tr>
+        <tr>
+         <td style="font-family: 'JetBrains Mono', monospace;">M-09</td>
+         <td>เปลี่ยนอะไหล่</td>
+         <td class="text-xs">28 ม.ค.</td>
+         <td><span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(255,255,255,0.06); color: rgba(226,232,240,0.5);">วางแผน</span></td>
+         <td class="text-xs">ช่างประสิทธิ์</td>
+        </tr>
+       </tbody>
+      </table>
+     </div>
+    </section>
+   </main>
+  </div><!-- Modal Container -->
+  <div id="modal-container"></div><!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+  <script>
+    // ========== DEFAULT CONFIG ==========
+    const defaultConfig = {
+      background_color: '#0a0e17',
+      surface_color: '#131a2b',
+      text_color: '#e2e8f0',
+      primary_color: '#00d4aa',
+      secondary_color: '#1e6aff',
+      font_family: 'IBM Plex Sans Thai',
+      font_size: 14,
+      factory_name: 'SMART FACTORY ERP',
+      line_a_name: 'สายการผลิต A',
+      line_b_name: 'สายการผลิต B',
+      line_c_name: 'สายการผลิต C',
+      shift_label: 'กะเช้า 06:00-14:00'
+    };
+
+    // ========== CLOCK ==========
+    function updateClock() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const dateStr = now.toLocaleDateString('th-TH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+      const clockEl = document.getElementById('clock');
+      const dateEl = document.getElementById('date-display');
+      if (clockEl) clockEl.textContent = timeStr;
+      if (dateEl) dateEl.textContent = dateStr;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // ========== MINI CHART ==========
+    function buildDefectChart() {
+      const chart = document.getElementById('defect-chart');
+      if (!chart) return;
+      chart.innerHTML = '';
+      const data = [2.1, 1.8, 2.4, 1.5, 2.0, 1.9, 1.6, 2.2, 1.7, 1.8, 1.4, 1.8];
+      data.forEach((val, i) => {
+        const bar = document.createElement('div');
+        bar.className = 'mini-chart-bar';
+        const h = (val / 3) * 100;
+        bar.style.height = h + '%';
+        bar.style.background = val > 2 ? '#f59e0b' : 'var(--primary)';
+        bar.style.opacity = '0';
+        bar.style.animation = `fadeIn 0.3s ease ${i * 0.05}s forwards`;
+        chart.appendChild(bar);
+      });
+    }
+    buildDefectChart();
+
+    // ========== TAB NAVIGATION ==========
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+      document.querySelectorAll('.nav-tab').forEach(t => {
+        t.classList.remove('active');
+        t.style.color = 'var(--text)';
+      });
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.remove('hidden');
+      const activeTab = document.querySelector(`[data-tab="${tabName}"]`);
+      if (activeTab) {
+        activeTab.classList.add('active');
+        activeTab.style.color = '';
+      }
+    }
+
+    // ========== TOAST ==========
+    function showToast(message, type) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type || 'success'}`;
+      const icons = {
+        success: '✓',
+        error: '✗',
+        warning: '⚠'
+      };
+      toast.innerHTML = `<span>${icons[type] || '✓'}</span> ${message}`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // ========== ACKNOWLEDGE ALERT ==========
+    function acknowledgeAlert(btn) {
+      const alertItem = btn.closest('.flex.items-start');
+      if (alertItem) {
+        alertItem.style.opacity = '0.4';
+        alertItem.style.transition = 'opacity 0.3s ease';
+        btn.textContent = '✓ รับทราบแล้ว';
+        btn.disabled = true;
+        btn.style.opacity = '0.5';
+        showToast('รับทราบการแจ้งเตือนแล้ว', 'success');
+      }
+    }
+
+    // ========== CONTROL MODAL ==========
+    function showControlModal(line) {
+      const container = document.getElementById('modal-container');
+      const names = {
+        A: window.elementSdk ? (window.elementSdk.config.line_a_name || defaultConfig.line_a_name) : defaultConfig.line_a_name,
+        B: window.elementSdk ? (window.elementSdk.config.line_b_name || defaultConfig.line_b_name) : defaultConfig.line_b_name,
+        C: window.elementSdk ? (window.elementSdk.config.line_c_name || defaultConfig.line_c_name) : defaultConfig.line_c_name
+      };
+      container.innerHTML = `
+        <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+          <div class="modal-content">
+            <div class="flex items-center justify-between mb-5">
+              <h3 class="text-base font-bold" style="color: var(--text);">ควบคุม ${names[line]}</h3>
+              <button onclick="closeModal()" class="w-8 h-8 rounded-lg flex items-center justify-center" style="background: rgba(255,255,255,0.06); color: var(--text); border: none; cursor: pointer; font-size: 1rem;">✕</button>
+            </div>
+            <div class="space-y-4">
+              <div>
+                <label for="speed-input" class="block text-xs mb-1.5 font-medium" style="color: rgba(226,232,240,0.5);">ปรับความเร็ว (ชิ้น/ชม.)</label>
+                <input type="range" id="speed-input" min="50" max="200" value="142" style="width: 100%; accent-color: var(--primary);">
+                <div class="flex justify-between text-xs mt-1" style="color: rgba(226,232,240,0.3);"><span>50</span><span id="speed-val" style="color: var(--primary); font-family: 'JetBrains Mono', monospace;">142</span><span>200</span></div>
+              </div>
+              <div>
+                <label for="temp-input" class="block text-xs mb-1.5 font-medium" style="color: rgba(226,232,240,0.5);">เป้าอุณหภูมิสูงสุด (°C)</label>
+                <input type="range" id="temp-input" min="50" max="100" value="80" style="width: 100%; accent-color: var(--primary);">
+                <div class="flex justify-between text-xs mt-1" style="color: rgba(226,232,240,0.3);"><span>50°C</span><span id="temp-val" style="color: var(--primary); font-family: 'JetBrains Mono', monospace;">80°C</span><span>100°C</span></div>
+              </div>
+              <div class="flex gap-3 pt-2">
+                <button class="btn-control btn-primary flex-1" onclick="applyControl('${line}')">บันทึกการตั้งค่า</button>
+                <button class="btn-control btn-danger" onclick="emergencyStop('${line}')">
+                  <span class="flex items-center gap-1">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+                    หยุดฉุกเฉิน
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      // Bind slider updates
+      const speedInput = document.getElementById('speed-input');
+      const tempInput = document.getElementById('temp-input');
+      if (speedInput) speedInput.oninput = function() { document.getElementById('speed-val').textContent = this.value; };
+      if (tempInput) tempInput.oninput = function() { document.getElementById('temp-val').textContent = this.value + '°C'; };
+    }
+
+    function closeModal() {
+      document.getElementById('modal-container').innerHTML = '';
+    }
+
+    function applyControl(line) {
+      showToast(`บันทึกการตั้งค่า Line ${line} สำเร็จ`, 'success');
+      closeModal();
+    }
+
+    function emergencyStop(line) {
+      showToast(`⚠ หยุดฉุกเฉิน Line ${line}`, 'error');
+      closeModal();
+    }
+
+    // ========== NEW ORDER MODAL ==========
+    function showNewOrderModal() {
+      const container = document.getElementById('modal-container');
+      container.innerHTML = `
+        <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+          <div class="modal-content">
+            <div class="flex items-center justify-between mb-5">
+              <h3 class="text-base font-bold" style="color: var(--text);">สร้างคำสั่งผลิตใหม่</h3>
+              <button onclick="closeModal()" class="w-8 h-8 rounded-lg flex items-center justify-center" style="background: rgba(255,255,255,0.06); color: var(--text); border: none; cursor: pointer; font-size: 1rem;">✕</button>
+            </div>
+            <form onsubmit="submitOrder(event)" class="space-y-4">
+              <div>
+                <label for="product-name" class="block text-xs mb-1.5 font-medium" style="color: rgba(226,232,240,0.5);">ชื่อผลิตภัณฑ์</label>
+                <input type="text" id="product-name" required placeholder="เช่น PCB Board Type-X" class="w-full px-3 py-2 rounded-lg text-sm" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--text); outline: none; font-family: inherit;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="qty-input" class="block text-xs mb-1.5 font-medium" style="color: rgba(226,232,240,0.5);">จำนวน</label>
+                  <input type="number" id="qty-input" required min="1" placeholder="5000" class="w-full px-3 py-2 rounded-lg text-sm" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--text); outline: none; font-family: 'JetBrains Mono', monospace;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
+                </div>
+                <div>
+                  <label for="line-select" class="block text-xs mb-1.5 font-medium" style="color: rgba(226,232,240,0.5);">สายการผลิต</label>
+                  <select id="line-select" class="w-full px-3 py-2 rounded-lg text-sm" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--text); outline: none; font-family: inherit;">
+                    <option value="A">Line A</option>
+                    <option value="B">Line B</option>
+                    <option value="C">Line C</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label for="due-date" class="block text-xs mb-1.5 font-medium" style="color: rgba(226,232,240,0.5);">กำหนดส่ง</label>
+                <input type="date" id="due-date" required class="w-full px-3 py-2 rounded-lg text-sm" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--text); outline: none; font-family: inherit;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'">
+              </div>
+              <button type="submit" class="btn-control btn-primary w-full py-2.5">สร้างคำสั่งผลิต</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitOrder(e) {
+      e.preventDefault();
+      const product = document.getElementById('product-name').value;
+      showToast(`สร้างคำสั่งผลิต "${product}" สำเร็จ`, 'success');
+      closeModal();
+    }
+
+    // ========== REFRESH ==========
+    function refreshLines() {
+      showToast('รีเฟรชข้อมูลสายการผลิตเรียบร้อย', 'success');
+    }
+
+    // ========== ELEMENT SDK ==========
+    function applyConfig(config) {
+      const bg = config.background_color || defaultConfig.background_color;
+      const surface = config.surface_color || defaultConfig.surface_color;
+      const text = config.text_color || defaultConfig.text_color;
+      const primary = config.primary_color || defaultConfig.primary_color;
+      const secondary = config.secondary_color || defaultConfig.secondary_color;
+      const fontFamily = config.font_family || defaultConfig.font_family;
+      const fontSize = config.font_size || defaultConfig.font_size;
+
+      // CSS Variables
+      document.documentElement.style.setProperty('--bg', bg);
+      document.documentElement.style.setProperty('--surface', surface);
+      document.documentElement.style.setProperty('--text', text);
+      document.documentElement.style.setProperty('--primary', primary);
+      document.documentElement.style.setProperty('--secondary', secondary);
+
+      // Background and body
+      document.body.style.background = bg;
+      const app = document.getElementById('app');
+      if (app) app.style.background = bg;
+
+      // Font
+      const baseFontStack = 'sans-serif';
+      const fontStack = `${fontFamily}, ${baseFontStack}`;
+      document.body.style.fontFamily = fontStack;
+
+      // Font size scaling
+      const baseSize = fontSize;
+      document.querySelectorAll('h1, h2, h3, h4').forEach(el => {
+        const tag = el.tagName;
+        if (tag === 'H1') el.style.fontSize = `${baseSize * 1.1}px`;
+        else if (tag === 'H2') el.style.fontSize = `${baseSize * 1.3}px`;
+        else if (tag === 'H3') el.style.fontSize = `${baseSize}px`;
+        else el.style.fontSize = `${baseSize * 0.95}px`;
+      });
+
+      // Text content
+      const factoryTitle = document.getElementById('factory-title');
+      if (factoryTitle) factoryTitle.textContent = config.factory_name || defaultConfig.factory_name;
+
+      const shiftLabel = document.getElementById('shift-label');
+      if (shiftLabel) shiftLabel.textContent = config.shift_label || defaultConfig.shift_label;
+
+      const lineATitle = document.getElementById('line-a-title');
+      if (lineATitle) lineATitle.textContent = config.line_a_name || defaultConfig.line_a_name;
+
+      const lineBTitle = document.getElementById('line-b-title');
+      if (lineBTitle) lineBTitle.textContent = config.line_b_name || defaultConfig.line_b_name;
+
+      const lineCTitle = document.getElementById('line-c-title');
+      if (lineCTitle) lineCTitle.textContent = config.line_c_name || defaultConfig.line_c_name;
+
+      const lineADetail = document.getElementById('line-a-detail-title');
+      if (lineADetail) lineADetail.textContent = config.line_a_name || defaultConfig.line_a_name;
+
+      const lineBDetail = document.getElementById('line-b-detail-title');
+      if (lineBDetail) lineBDetail.textContent = config.line_b_name || defaultConfig.line_b_name;
+
+      const lineCDetail = document.getElementById('line-c-detail-title');
+      if (lineCDetail) lineCDetail.textContent = config.line_c_name || defaultConfig.line_c_name;
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig: defaultConfig,
+        onConfigChange: async (config) => {
+          applyConfig(config);
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+            },
+            {
+              get: () => config.surface_color || defaultConfig.surface_color,
+              set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+            },
+            {
+              get: () => config.primary_color || defaultConfig.primary_color,
+              set: (v) => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); }
+            },
+            {
+              get: () => config.secondary_color || defaultConfig.secondary_color,
+              set: (v) => { config.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['factory_name', config.factory_name || defaultConfig.factory_name],
+          ['line_a_name', config.line_a_name || defaultConfig.line_a_name],
+          ['line_b_name', config.line_b_name || defaultConfig.line_b_name],
+          ['line_c_name', config.line_c_name || defaultConfig.line_c_name],
+          ['shift_label', config.shift_label || defaultConfig.shift_label]
+        ])
+      });
+    }
+  </script>
+ </body>
+</html>
